@@ -40,7 +40,9 @@
 #include <nofrendo.h>
 #include "nesstate.h"
 
+#ifdef ESP_PLATFORM
 #include "esp_system.h"
+#endif
 
 #define  NES_CLOCK_DIVIDER    12
 //#define  NES_MASTER_CLOCK     21477272.727272727272

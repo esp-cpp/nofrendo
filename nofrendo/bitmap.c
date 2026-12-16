@@ -29,7 +29,9 @@
 #include <noftypes.h>
 #include <bitmap.h>
 
+#ifdef ESP_PLATFORM
 #include "esp_heap_caps.h"
+#endif
 
 void bmp_clear(const bitmap_t *bitmap, uint8 color)
 {

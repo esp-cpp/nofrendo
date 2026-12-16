@@ -380,11 +380,13 @@ SNSS_ReadBaseBlock (SNSS_FILE *snssFile)
 
    if (SNSS_ReadBlockHeader (&header, snssFile) != SNSS_OK)
    {
+      free (blockBytes);
       return SNSS_READ_FAILED;
    }
 
    if (fread (blockBytes, MIN (header.blockLength, BASE_BLOCK_LENGTH), 1, snssFile->fp) != 1)
    {
+      free (blockBytes);
       return SNSS_READ_FAILED;
    }
 
@@ -407,6 +409,7 @@ SNSS_ReadBaseBlock (SNSS_FILE *snssFile)
    snssFile->baseBlock.spriteRamAddress = blockBytes[0x192F];
    snssFile->baseBlock.tileXOffset = blockBytes[0x1930];
 
+   free (blockBytes);
    return SNSS_OK;
 }
 
@@ -429,6 +432,7 @@ SNSS_WriteBaseBlock (SNSS_FILE *snssFile)
 
    if ((returnCode = SNSS_WriteBlockHeader (&header, snssFile)) != SNSS_OK)
    {
+      free (blockBytes);
       return returnCode;
    }
 
@@ -455,8 +459,10 @@ SNSS_WriteBaseBlock (SNSS_FILE *snssFile)
 
    if (fwrite (blockBytes, BASE_BLOCK_LENGTH, 1, snssFile->fp) != 1)
    {
+      free (blockBytes);
       return SNSS_WRITE_FAILED;
    }
+   free (blockBytes);
 
    snssFile->headerBlock.numberOfBlocks++;
 

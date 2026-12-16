@@ -75,10 +75,11 @@ public:
     first_frame_ = 0;
     const int64_t elapsed = sdk::timer::now_us() - start;
 
-    // X toggles the frame limit
+    // X toggles the frame limit (and the firmware's pacing: SDK 1.1)
     const bool x = sdk::input::buttons()[sdk::Button::X];
     if (x && !last_x_) {
       unlock_ = !unlock_;
+      sdk::host::unlocked(unlock_);
     }
     last_x_ = x;
 

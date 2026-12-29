@@ -366,7 +366,7 @@ void nes_emulate(void)
    nes_prep_emulation(NULL, NULL);
    while (false == nes_context->poweroff)
    {
-      nes_emulateframe(0);
+      nes_emulateframe(true);
    }
 }
 
@@ -388,25 +388,12 @@ void nes_prep_emulation(char* filename, nes_t *machine) {
     {
         nes_reset(SOFT_RESET);
     }
-    nes_emulateframe(1);
+    nes_emulateframe(true);
 }
 
-void nes_emulateframe(unsigned char reset) {
-   static int skipFrame = 0;
-   if (reset) {
-      skipFrame = 0;
-   }
-
-   // if skipframe is 0 or 2 we don't render
-   bool renderFrame = ((skipFrame % 2) == 0);
-
-   nes_renderframe(renderFrame);
-   system_video(renderFrame);
-
-   // if skipframe is 7 or 0, we increment
-   if (skipFrame % 7 == 0) ++skipFrame;
-   ++skipFrame;
-
+void nes_emulateframe(bool draw) {
+   nes_renderframe(draw);
+   system_video(draw);
    do_audio_frame();
 }
 

@@ -108,7 +108,7 @@ extern void nes_nmi(void);
 extern void nes_irq(void);
 extern void nes_emulate(void);
 extern void nes_prep_emulation(char* filename, nes_t *machine);
-extern void nes_emulateframe(unsigned char reset);
+extern void nes_emulateframe(bool draw); /* draw: whether to draw it and hand it to the display */
 
 extern void nes_reset(int reset_type);
 

@@ -20,6 +20,7 @@ namespace sdk = emu::sdk;
 // osd.cpp
 extern "C" void osd_shutdown();
 uint16_t *get_nes_palette();
+const uint8_t *nes_pushed_frame();
 
 namespace {
 
@@ -58,7 +59,7 @@ public:
     vid_setmode(NES_SCREEN_WIDTH, NES_VISIBLE_HEIGHT);
     nes_prep_emulation(nullptr, s_nes);
     nes_reset(SOFT_RESET);
-    first_frame_ = 1;
+    late_ = drawn_ = false;
     sdk::stats::reset();
     sdk::console::print(sdk::console::Level::Info, "nes: %u bytes of the scratch pool in use",
                         (unsigned)sdk::memory::pool_used());
@@ -71,8 +72,10 @@ public:
       load_pending_ = false;
     }
     const int64_t start = sdk::timer::now_us();
-    nes_emulateframe(first_frame_);
-    first_frame_ = 0;
+    // drawn if the display has room for it (only this pushes frames, so it still
+    // has when the frame is done), but no two in a row while the game is late
+    drawn_ = sdk::video::frame_slot_free() && !(late_ && drawn_);
+    nes_emulateframe(drawn_);
     const int64_t elapsed = sdk::timer::now_us() - start;
 
     // X toggles the frame limit (and the firmware's pacing: SDK 1.1)
@@ -85,6 +88,7 @@ public:
 
     sdk::stats::frame_time(static_cast<uint64_t>(elapsed));
     constexpr int64_t frame_us = 1000000 / 60;
+    late_ = elapsed > frame_us;
     if (!unlock_ && elapsed < frame_us) {
       sdk::timer::sleep_us(static_cast<uint32_t>(frame_us - elapsed));
     }
@@ -110,10 +114,10 @@ public:
   }
 
   sdk::Frame frame() noexcept override {
-    // the frame is 8-bit (frame buffer 0, pushed as is); the picture is
-    // RGB565, in frame buffer 1
+    // the frame is 8-bit (the last one that was pushed); the picture is RGB565,
+    // in frame buffer 1
     auto *rgb = reinterpret_cast<uint16_t *>(sdk::video::frame_buffer(1));
-    const uint8_t *indexed = sdk::video::frame_buffer(0);
+    const uint8_t *indexed = nes_pushed_frame();
     const uint16_t *palette = get_nes_palette();
     for (int i = 0; i < NES_SCREEN_WIDTH * NES_VISIBLE_HEIGHT; i++) {
       rgb[i] = palette[indexed[i]];
@@ -138,7 +142,8 @@ private:
 
   bool unlock_{false};
   bool last_x_{false};
-  uint8_t first_frame_{0};
+  bool late_{false};  // the last frame took longer than it is shown
+  bool drawn_{false}; // the last frame was drawn
   bool load_pending_{false};
   char load_path_[160]{};
 };

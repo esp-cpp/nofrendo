@@ -56,7 +56,7 @@ void run_nes_rom() {
     load_save = false;
   }
   auto start = esp_timer_get_time();
-  nes_emulateframe(first_frame);
+  nes_emulateframe(first_frame || BoxEmu::get().frame_slot_free());
   first_frame = 0;
   auto end = esp_timer_get_time();
 

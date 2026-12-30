@@ -73,8 +73,12 @@ public:
     }
     const int64_t start = sdk::timer::now_us();
     // drawn if the display has room for it (only this pushes frames, so it still
-    // has when the frame is done), but no two in a row while the game is late
-    drawn_ = sdk::video::frame_slot_free() && !(late_ && drawn_);
+    // has when the frame is done), but no two in a row while the game is late,
+    // and with the frame limit off no more than 60 a second
+    drawn_ = sdk::video::frame_slot_free() && !(late_ && drawn_) && !(unlock_ && start - drawn_at_ < 1000000 / 60);
+    if (drawn_) {
+      drawn_at_ = start;
+    }
     nes_emulateframe(drawn_);
     const int64_t elapsed = sdk::timer::now_us() - start;
 
@@ -144,6 +148,7 @@ private:
   bool last_x_{false};
   bool late_{false};  // the last frame took longer than it is shown
   bool drawn_{false}; // the last frame was drawn
+  int64_t drawn_at_{0}; // when one was last
   bool load_pending_{false};
   char load_path_[160]{};
 };

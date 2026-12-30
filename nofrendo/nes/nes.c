@@ -378,8 +378,7 @@ void nes_prep_emulation(char* filename, nes_t *machine) {
 
    for (int i = 0; i < 4; ++i)
    {
-       nes_renderframe(1);
-       system_video(1);
+       nes_renderframe(1); /* (not shown: the display may still read the last frames) */
    }
 
    load_sram(filename, machine);

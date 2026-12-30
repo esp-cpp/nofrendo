@@ -387,7 +387,11 @@ void nes_prep_emulation(char* filename, nes_t *machine) {
     {
         nes_reset(SOFT_RESET);
     }
-    nes_emulateframe(true);
+    /* The first frame after a state is not drawn: older states do not know where
+    ** it is to be scrolled to, so its background is a wrong one. A game that waits
+    ** for sprite 0 to touch it (Super Mario Bros.) would do so forever. If a frame
+    ** is not drawn, sprite 0 counts wherever it is solid. */
+    nes_emulateframe(false);
 }
 
 void nes_emulateframe(bool draw) {

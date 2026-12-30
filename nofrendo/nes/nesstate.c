@@ -88,7 +88,9 @@ int save_baseblock(nes_t *state, SNSS_FILE *snssFile)
    snssFile->baseBlock.mirrorState[1] = (state->ppu->page[9] + 0x2400 - state->ppu->nametab) / 0x400;
    snssFile->baseBlock.mirrorState[2] = (state->ppu->page[10] + 0x2800 - state->ppu->nametab) / 0x400;
    snssFile->baseBlock.mirrorState[3] = (state->ppu->page[11] + 0x2C00 - state->ppu->nametab) / 0x400;
-   snssFile->baseBlock.vramAddress = state->ppu->vaddr;
+   /* between two frames it is the latch that counts, if the next one is shown: the
+   ** address is where the last one ended */
+   snssFile->baseBlock.vramAddress = (state->ppu->bg_on || state->ppu->obj_on) ? state->ppu->vaddr_latch : state->ppu->vaddr;
    snssFile->baseBlock.spriteRamAddress = state->ppu->oam_addr;
    snssFile->baseBlock.tileXOffset = state->ppu->tile_xofs;
 

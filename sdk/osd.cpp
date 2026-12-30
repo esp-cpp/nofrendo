@@ -66,8 +66,9 @@ extern "C" void osd_getsoundinfo(sndinfo_t *info) {
   info->bps = 16;
 }
 
-// -- video: the PPU draws 8-bit pixels; frame buffer 0 is pushed as is, with
-// the palette
+// -- video: the PPU draws 8-bit pixels, and a copy of them is pushed, with the
+// palette. Two buffers take turns for that: the display may still read the one
+// before.
 
 static int init(int width, int height) { return 0; }
 static void shutdown(void) {}
@@ -125,12 +126,24 @@ extern "C" uint8_t *osd_render_buffer(size_t length) {
   return sdk::video::frame_buffer(0) + offset;
 }
 
+static constexpr size_t kPushedBytes = 256 * NES_VISIBLE_HEIGHT;
+static uint8_t *other_buffer = nullptr; // (the first one is in frame buffer 0)
+static bool other_pushed = false;
+
+const uint8_t *nes_pushed_frame() { return other_pushed ? other_buffer : sdk::video::frame_buffer(0); }
+
 static void custom_blit(const bitmap_t *bmp, int num_dirties, rect_t *dirty_rects) {
-  uint8_t *lcdfb = sdk::video::frame_buffer(0);
-  if (bmp->line[0] != nullptr) {
-    memcpy(lcdfb, bmp->line[0], 256 * 224);
-    sdk::video::push_frame(lcdfb);
+  if (bmp->line[0] == nullptr) {
+    return;
   }
+  if (other_buffer == nullptr) {
+    other_buffer =
+        static_cast<uint8_t *>(sdk::memory::alloc(kPushedBytes, sdk::memory::Kind::Psram, 0)); // (none: one does)
+  }
+  other_pushed = other_buffer != nullptr && !other_pushed;
+  auto *pushed = const_cast<uint8_t *>(nes_pushed_frame());
+  memcpy(pushed, bmp->line[0], kPushedBytes);
+  sdk::video::push_frame(pushed);
 }
 
 // -- input
@@ -177,7 +190,12 @@ extern "C" void osd_getmouse(int *x, int *y, int *button) {}
 // boot state override (nes.c, nesstate.c)
 bool forceConsoleReset = false;
 
-extern "C" void osd_shutdown() { osd_stopsound(); }
+extern "C" void osd_shutdown() {
+  osd_stopsound();
+  sdk::memory::free(other_buffer);
+  other_buffer = nullptr;
+  other_pushed = false;
+}
 
 static int logprint(const char *string) { return printf("%s", string); }
 
